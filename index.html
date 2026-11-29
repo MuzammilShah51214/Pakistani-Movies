@@ -21,7 +21,7 @@
   #movieFrame {
     width: 100%;
     border: none;
-    min-height: 2500px; /* Movies ki height ke hisaab se barha diya */
+    min-height: 100vh;
     display: block;
     background: transparent;
   }
@@ -33,6 +33,7 @@
   <h1>Pakistani <span>Movies</span></h1>
 </header>
 
+<!-- PLAYER BOX -->
 <div class="player-box" id="playerBox">
   <div class="player-content" id="playerArea">
     <div class="yt-iframe-wrapper" id="ytWrapper">
@@ -65,12 +66,13 @@
   </div>
 </div>
 
-<div id="player-container">
+<!-- JW PLAYER -->
+<div id="player-container" style="display: none;">
   <button class="jwplayer-close-btn" onclick="closejwplayer()" title="Close">×</button>
   <div id="player"></div>
 </div>
 
-<div class="channel-info" id="channel-info"></div>
+<div class="channel-info" id="channel-info" style="display: none;"></div>
 
 <div class="content">
   <div class="hero-banner">
@@ -88,7 +90,7 @@
     </div>
     <div class="filter-group" id="filterGroup">
       <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn" data-filter="favorites">❤️ Favorites</button>
+      <button class="filter-btn" data-favorites="favorites">❤️ Favorites</button>
       <button class="filter-btn" data-filter="recent">🕒 Recent</button>
     </div>
     <div class="sort-group">
@@ -107,7 +109,7 @@
     <span id="movie-count"></span>
   </div>
 
-  <!-- Iframe (Yahan movies hidden hain) -->
+  <!-- ===== YAHAN IFRAME LAGA HAI ===== -->
   <div class="stream-options" id="movieGrid">
     <iframe id="movieFrame" src="https://cdn.jsdelivr.net/gh/MuzammilShah51214/Style.css@main/m.html" scrolling="no"></iframe>
   </div>
@@ -122,7 +124,9 @@
 <script>
 // ==================== JW PLAYER ====================
 let activePlayer = null;
+// Yahan humne default file blank rakhi hai taake Error 102630 na aaye
 const player = jwplayer("player").setup({
+  file: "", 
   width: "100%", height: "100%",
   image: "https://i.pinimg.com/736x/19/c1/f3/19c1f37b850e2b20b3758e71ac9c3793.jpg",
   stretching: "uniform", logo: { hide: true }
