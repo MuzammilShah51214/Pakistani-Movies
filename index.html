@@ -13,18 +13,15 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/MuzammilShah51214/Style.css@main/style.css">
   
   <style> 
-  /* ===== EXTRA STYLES ===== */
   .hero-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; opacity: 0.9; }
   .hero-content { z-index: 3 !important; position: relative; }
   .hero-banner::before { z-index: 1 !important; background: linear-gradient(to top, rgba(6, 6, 10, 0.9) 0%, rgba(6, 6, 10, 0.3) 100%) !important; }
-  .stream-option, .iframe-option { position: relative; overflow: hidden; border-radius: 12px; cursor: pointer; }
-  .stream-option img, .iframe-option img { display: block; width: 100%; height: auto; transition: filter 0.25s ease; }
   
-  /* Iframe styling */
+  /* Iframe fix */
   #movieFrame {
     width: 100%;
     border: none;
-    min-height: 100vh;
+    min-height: 2500px; /* Movies ki height ke hisaab se barha diya */
     display: block;
     background: transparent;
   }
@@ -32,12 +29,10 @@
 </head>
 <body>
 
-<!-- ===== HEADER ===== -->
 <header class="header">
   <h1>Pakistani <span>Movies</span></h1>
 </header>
 
-<!-- ===== PLAYER BOX (YouTube) ===== -->
 <div class="player-box" id="playerBox">
   <div class="player-content" id="playerArea">
     <div class="yt-iframe-wrapper" id="ytWrapper">
@@ -70,7 +65,6 @@
   </div>
 </div>
 
-<!-- ===== JW PLAYER CONTAINER (m3u8/mp4) ===== -->
 <div id="player-container">
   <button class="jwplayer-close-btn" onclick="closejwplayer()" title="Close">×</button>
   <div id="player"></div>
@@ -78,10 +72,7 @@
 
 <div class="channel-info" id="channel-info"></div>
 
-<!-- ===== CONTENT AREA ===== -->
 <div class="content">
-
-  <!-- ===== HERO BANNER ===== -->
   <div class="hero-banner">
     <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR9GbfVwI_RjjnM0_W0T1bhNZre9ibFhfdP9GZycQ_N4g&s=10" alt="Cinema Background" class="hero-bg-img">
     <div class="hero-content">
@@ -90,7 +81,6 @@
     </div>
   </div>
 
-  <!-- ===== SEARCH & FILTER BAR ===== -->
   <div class="search-filter-bar">
     <div class="search-wrapper">
       <span class="search-icon">🔍</span>
@@ -112,20 +102,17 @@
     </div>
   </div>
 
-  <!-- ===== NOW WATCH SECTION ===== -->
   <div class="section-header">
     <h2>Now Watch Movies</h2>
     <span id="movie-count"></span>
   </div>
 
-  <!-- ===== YAHAN IFRAME LAGA HAI (Movies Chhupi Hui Hain) ===== -->
+  <!-- Iframe (Yahan movies hidden hain) -->
   <div class="stream-options" id="movieGrid">
     <iframe id="movieFrame" src="https://cdn.jsdelivr.net/gh/MuzammilShah51214/Style.css@main/m.html" scrolling="no"></iframe>
   </div>
-
 </div>
 
-<!-- ===== FOOTER WITH NEON NAME ===== -->
 <footer class="footer-neon">
   <div class="copyright-text"><i class="fas fa-copyright" style="font-style: normal; font-weight: 700;">©</i>Pakistani Movies • All rights reserved</div>
   <div class="neon-name">Syed Muzammil Shah</div>
@@ -144,15 +131,13 @@ const player = jwplayer("player").setup({
 // ==================== YOUTUBE PLAYER ====================
 let ytFixedPlayer = null;
 let ytFixedPlayerReady = false;
-let pendingYouTubeId = null; 
+let pendingYouTubeId = null;
 let hideTimeout, safetyTimeout;
-const SEEK_FORWARD_TIME = 10;
-const SEEK_BACKWARD_TIME = 10;
 
 function onYouTubeIframeAPIReady() {
   ytFixedPlayer = new YT.Player('youtube-player', {
     height: '100%', width: '100%',
-    playerVars: { 'autoplay': 1, 'controls': 0, 'modestbranding': 1, 'rel': 0, 'showinfo': 0, 'iv_load_policy': 3, 'playsinline': 1, 'disablekb': 1 },
+    playerVars: { 'autoplay': 1, 'controls': 0, 'modestbranding': 1, 'rel': 0, 'showinfo': 0, 'playsinline': 1 },
     events: { 
       'onReady': () => {
         ytFixedPlayerReady = true;
@@ -176,33 +161,6 @@ function onYTStateChange(event) {
   }
 }
 
-// ==================== PLAYER FUNCTIONS ====================
-function toggleUI() {
-  const el = document.getElementById('playerArea');
-  el.classList.toggle('show-ui');
-  clearTimeout(hideTimeout);
-  if(el.classList.contains('show-ui')) hideTimeout = setTimeout(() => el.classList.remove('show-ui'), 4000);
-}
-
-function openPlayer(videoId, title) {
-  document.getElementById('playerBox').style.display = 'flex';
-  document.getElementById('bufferingScreen').style.display = 'flex';
-  activePlayer = 'youtube-fixed';
-  document.getElementById('channel-info').textContent = `Now Playing: ${title || 'Video'}`;
-  document.getElementById('channel-info').style.display = 'block';
-  
-  if (ytFixedPlayer && ytFixedPlayerReady) {
-    ytFixedPlayer.loadVideoById(videoId);
-    ytFixedPlayer.playVideo();
-  } else {
-    pendingYouTubeId = videoId;
-  }
-  
-  document.getElementById('playerArea').classList.add('show-ui');
-  clearTimeout(safetyTimeout);
-  safetyTimeout = setTimeout(hideLoader, 6000);
-}
-
 function hideLoader() {
   document.getElementById('bufferingScreen').style.display = 'none';
   document.getElementById('videoPreview').style.display = 'none';
@@ -216,13 +174,6 @@ function closePlayer() {
   activePlayer = null;
 }
 
-function playPause() {
-  if (ytFixedPlayer && ytFixedPlayer.getPlayerState) {
-    if (ytFixedPlayer.getPlayerState() === 1) ytFixedPlayer.pauseVideo();
-    else ytFixedPlayer.playVideo();
-  }
-}
-
 function updateProgress() {
   if (ytFixedPlayer && ytFixedPlayer.getCurrentTime) {
     const curr = ytFixedPlayer.getCurrentTime();
@@ -234,55 +185,23 @@ function updateProgress() {
     }
   }
 }
-
-function format(s) {
-  let m = Math.floor(s/60), sec = Math.floor(s%60);
-  return m + ":" + (sec < 10 ? '0' : '') + sec;
-}
-
-function seek(e) {
-  if (ytFixedPlayer && ytFixedPlayer.getDuration) {
-    const rect = document.getElementById('progressBar').getBoundingClientRect();
-    const pct = (e.clientX - rect.left) / rect.width;
-    ytFixedPlayer.seekTo(pct * ytFixedPlayer.getDuration());
-  }
-}
-
-function seekForward() {
-  if (ytFixedPlayer && ytFixedPlayer.getCurrentTime) {
-    ytFixedPlayer.seekTo(ytFixedPlayer.getCurrentTime() + SEEK_FORWARD_TIME, true);
-  }
-}
-
-function seekBackward() {
-  if (ytFixedPlayer && ytFixedPlayer.getCurrentTime) {
-    const t = Math.max(0, ytFixedPlayer.getCurrentTime() - SEEK_BACKWARD_TIME);
-    ytFixedPlayer.seekTo(t, true);
-  }
-}
-
-function toggleFullscreen() {
-  const el = document.getElementById('playerArea');
-  if (!document.fullscreenElement) el.requestFullscreen();
-  else document.exitFullscreen();
-}
-
+function format(s) { let m = Math.floor(s/60), sec = Math.floor(s%60); return m + ":" + (sec < 10 ? '0' : '') + sec; }
+function seek(e) { if (ytFixedPlayer) { const rect = document.getElementById('progressBar').getBoundingClientRect(); const pct = (e.clientX - rect.left) / rect.width; ytFixedPlayer.seekTo(pct * ytFixedPlayer.getDuration()); } }
+function seekForward() { if (ytFixedPlayer) ytFixedPlayer.seekTo(ytFixedPlayer.getCurrentTime() + 10, true); }
+function seekBackward() { if (ytFixedPlayer) ytFixedPlayer.seekTo(Math.max(0, ytFixedPlayer.getCurrentTime() - 10), true); }
+function toggleFullscreen() { const el = document.getElementById('playerArea'); if (!document.fullscreenElement) el.requestFullscreen(); else document.exitFullscreen(); }
+function playPause() { if (ytFixedPlayer) { if (ytFixedPlayer.getPlayerState() === 1) ytFixedPlayer.pauseVideo(); else ytFixedPlayer.playVideo(); } }
 setInterval(updateProgress, 500);
 
-// ==================== STREAM & YT LOADERS ====================
+// ==================== LOADERS ====================
 function loadPlayer(streamUrl, channelName) {
-  closePlayer(); // Pehle YouTube player band karo
+  closePlayer();
   document.getElementById('player-container').style.display = 'block';
   document.getElementById('channel-info').textContent = `Now Playing: ${channelName}`;
   document.getElementById('channel-info').style.display = 'block';
   player.load([{ file: streamUrl }]);
   player.play();
   activePlayer = 'jwplayer';
-}
-
-function loadYouTubeFixed(videoId, title) {
-  closejwplayer(); // Pehle JW Player band karo
-  openPlayer(videoId, title);
 }
 
 function closejwplayer() {
@@ -292,36 +211,51 @@ function closejwplayer() {
   if (activePlayer === 'jwplayer') activePlayer = null;
 }
 
-// ==================== IFRAME LISTENERS (Fixed Clicks & Height) ====================
-// 1. Click Event Sunna (m.html se message)
+function loadYouTubeFixed(videoId, title) {
+  closejwplayer();
+  document.getElementById('playerBox').style.display = 'flex';
+  document.getElementById('bufferingScreen').style.display = 'flex';
+  activePlayer = 'youtube-fixed';
+  document.getElementById('channel-info').textContent = `Now Playing: ${title || 'Video'}`;
+  document.getElementById('channel-info').style.display = 'block';
+  
+  if (ytFixedPlayer && ytFixedPlayerReady) {
+    ytFixedPlayer.loadVideoById(videoId);
+    ytFixedPlayer.playVideo();
+  } else {
+    pendingYouTubeId = videoId;
+  }
+  document.getElementById('playerArea').classList.add('show-ui');
+  clearTimeout(safetyTimeout);
+  safetyTimeout = setTimeout(hideLoader, 6000);
+}
+
+// ==================== IFRAME LISTENERS ====================
 window.addEventListener('message', function(event) {
-    // m.html se jo action aaye usko handle karo
-    if (event.data.action === 'playVideo') {
-        if (event.data.type === 'yt') {
-            loadYouTubeFixed(event.data.url, event.data.title);
-        } else {
-            loadPlayer(event.data.url, event.data.title);
-        }
+  if (event.data.action === 'playVideo') {
+    if (event.data.type === 'yt') {
+      loadYouTubeFixed(event.data.url, event.data.title);
+    } else {
+      loadPlayer(event.data.url, event.data.title);
     }
+  }
 });
 
-// 2. Iframe ki Height Auto Adjust karna
+// Iframe Height Auto Adjust
 window.addEventListener('load', function() {
-    var iframe = document.getElementById('movieFrame');
-    if (iframe) {
-        iframe.onload = function() {
-            // Har 1 second baad height check karega
-            setInterval(function() {
-                try {
-                    var height = iframe.contentWindow.document.body.scrollHeight;
-                    iframe.style.height = height + 'px';
-                } catch(e) {}
-            }, 1000);
-        };
-    }
+  var iframe = document.getElementById('movieFrame');
+  if (iframe) {
+    iframe.onload = function() {
+      setInterval(function() {
+        try {
+          var height = iframe.contentWindow.document.body.scrollHeight;
+          iframe.style.height = height + 'px';
+        } catch(e) {}
+      }, 1000);
+    };
+  }
 });
 
-// Initialize player
 document.getElementById('channel-info').style.display = 'none';
 </script>
 </body>
