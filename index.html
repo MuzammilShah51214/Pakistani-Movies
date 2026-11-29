@@ -13,19 +13,24 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/MuzammilShah51214/Style.css@main/style.css">
   
   <style> 
-  /* ===== EXTRA STYLES ===== */
-  .hero-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; opacity: 0.9; }
+  /* ===== HERO POSTER IMAGE STYLING ===== */
+  .hero-bg-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 0; opacity: 0.9;
+  }
   .hero-content { z-index: 3 !important; position: relative; }
-  .hero-banner::before { z-index: 1 !important; background: linear-gradient(to top, rgba(6, 6, 10, 0.9) 0%, rgba(6, 6, 10, 0.3) 100%) !important; }
-  .stream-option, .iframe-option { position: relative; overflow: hidden; border-radius: 12px; cursor: pointer; }
-  .stream-option img, .iframe-option img { display: block; width: 100%; height: auto; transition: filter 0.25s ease; }
-  
-  /* Iframe ke liye style taake mobile par theek dikhe */
+  .hero-banner::before {
+    z-index: 1 !important;
+    background: linear-gradient(to top, rgba(6, 6, 10, 0.9) 0%, rgba(6, 6, 10, 0.3) 100%) !important;
+  }
+
+  /* ===== IFRAME STYLING ===== */
   #movieFrame {
     width: 100%;
     border: none;
     min-height: 100vh;
     display: block;
+    background: transparent;
   }
   </style> 
 </head>
@@ -57,10 +62,16 @@
       </div>
       <div class="controls-row">
         <div class="left-group">
-          <button class="icon-btn seek-btn" onclick="seekBackward()" title="Reverse 10s"><span class="arrow">⏪</span> 10s</button>
+          <button class="icon-btn seek-btn" onclick="seekBackward()" title="Reverse 10s">
+            <span class="arrow">⏪</span> 10s
+          </button>
           <button class="icon-btn" onclick="playPause()" id="playIcon" title="Play/Pause">⏸</button>
-          <button class="icon-btn seek-btn" onclick="seekForward()" title="Forward 10s">10s <span class="arrow">⏩</span></button>
-          <span class="v-time"><span id="currTime">0:00</span> / <span id="totalTime">0:00</span></span>
+          <button class="icon-btn seek-btn" onclick="seekForward()" title="Forward 10s">
+            10s <span class="arrow">⏩</span>
+          </button>
+          <span class="v-time">
+            <span id="currTime">0:00</span> / <span id="totalTime">0:00</span>
+          </span>
         </div>
         <button class="icon-btn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
       </div>
@@ -117,7 +128,7 @@
     <span id="movie-count"></span>
   </div>
 
-  <!-- ===== YAHAN IFRAME LAGA HAI (Movies Chhupi Hui Hain) ===== -->
+  <!-- ===== MOVIES GRID (IFRAME KE THROUGH HIDDEN) ===== -->
   <div class="stream-options" id="movieGrid">
     <iframe id="movieFrame" src="https://cdn.jsdelivr.net/gh/MuzammilShah51214/Style.css@main/m.html" scrolling="no"></iframe>
   </div>
@@ -126,7 +137,9 @@
 
 <!-- ===== FOOTER WITH NEON NAME ===== -->
 <footer class="footer-neon">
-  <div class="copyright-text"><i class="fas fa-copyright" style="font-style: normal; font-weight: 700;">©</i>Pakistani Movies • All rights reserved</div>
+  <div class="copyright-text">
+    <i class="fas fa-copyright" style="font-style: normal; font-weight: 700;">©</i>Pakistani Movies • All rights reserved
+  </div>
   <div class="neon-name">Syed Muzammil Shah</div>
   <div class="footer-sub">Designed &amp; Developed with ♥</div>
 </footer>
@@ -144,40 +157,70 @@ const player = jwplayer("player").setup({
   height: "100%",
   image: "https://i.pinimg.com/736x/19/c1/f3/19c1f37b850e2b20b3758e71ac9c3793.jpg",
   stretching: "uniform",
-  logo: { hide: true }
+  logo: { hide: true },
+  abouttext: "Pakistani Movies Player",
+  aboutlink: "https://example.com"
 });
 
 // ==================== YOUTUBE FIXED PLAYER ====================
 let ytFixedPlayer = null;
 let ytFixedPlayerReady = false;
 let currentYouTubeVideoId = '';
+let pendingYouTubeId = null; // Fix: YouTube player timing issue ke liye
 let hideTimeout, safetyTimeout;
 const SEEK_FORWARD_TIME = 10;
 const SEEK_BACKWARD_TIME = 10;
 
 function onYouTubeIframeAPIReady() {
   ytFixedPlayer = new YT.Player('youtube-player', {
-    height: '100%', width: '100%',
-    playerVars: { 'autoplay': 1, 'controls': 0, 'modestbranding': 1, 'rel': 0, 'showinfo': 0, 'iv_load_policy': 3, 'playsinline': 1, 'disablekb': 1 },
-    events: { 'onReady': () => { ytFixedPlayerReady = true; }, 'onStateChange': onYTStateChange }
+    height: '100%',
+    width: '100%',
+    playerVars: {
+      'autoplay': 1,
+      'controls': 0,
+      'modestbranding': 1,
+      'rel': 0,
+      'showinfo': 0,
+      'iv_load_policy': 3,
+      'playsinline': 1,
+      'disablekb': 1
+    },
+    events: {
+      'onReady': onYTReady,
+      'onStateChange': onYTStateChange
+    }
   });
+}
+
+function onYTReady(event) {
+  ytFixedPlayerReady = true;
+  // Agar koi video pending thi jab API load ho rahi thi
+  if (pendingYouTubeId) {
+    ytFixedPlayer.loadVideoById(pendingYouTubeId);
+    ytFixedPlayer.playVideo();
+    pendingYouTubeId = null;
+  }
 }
 
 function onYTStateChange(event) {
   if (event.data === 1 || event.data === 3 || event.data === -1) {
     hideLoader();
-    if (event.data === 1) document.getElementById('playIcon').innerText = '⏸';
+    if (event.data === 1) {
+      document.getElementById('playIcon').innerText = '⏸';
+    }
   } else if (event.data === 2) {
     document.getElementById('playIcon').innerText = '▶';
   }
 }
 
-// ==================== PLAYER FUNCTIONS ====================
+// ==================== PLAYER BOX FUNCTIONS ====================
 function toggleUI() {
   const el = document.getElementById('playerArea');
   el.classList.toggle('show-ui');
   clearTimeout(hideTimeout);
-  if(el.classList.contains('show-ui')) hideTimeout = setTimeout(() => el.classList.remove('show-ui'), 4000);
+  if(el.classList.contains('show-ui')) {
+    hideTimeout = setTimeout(() => el.classList.remove('show-ui'), 4000);
+  }
 }
 
 function openPlayer(videoId, title) {
@@ -185,15 +228,21 @@ function openPlayer(videoId, title) {
   document.getElementById('bufferingScreen').style.display = 'flex';
   currentYouTubeVideoId = videoId;
   activePlayer = 'youtube-fixed';
-  document.getElementById('channel-info').textContent = `Now Playing: ${title || 'Video'}`;
+  document.getElementById('channel-info').textContent = `Now Playing: ${title || 'YouTube Video'}`;
   document.getElementById('channel-info').style.display = 'block';
+  
   if (ytFixedPlayer && ytFixedPlayerReady) {
     ytFixedPlayer.loadVideoById(videoId);
     ytFixedPlayer.playVideo();
+  } else {
+    pendingYouTubeId = videoId;
   }
+  
   document.getElementById('playerArea').classList.add('show-ui');
   clearTimeout(safetyTimeout);
-  safetyTimeout = setTimeout(hideLoader, 6000);
+  safetyTimeout = setTimeout(() => {
+    hideLoader();
+  }, 6000);
 }
 
 function hideLoader() {
@@ -202,17 +251,28 @@ function hideLoader() {
   document.getElementById('ytWrapper').classList.add('active');
 }
 
+function loadYouTubeFixed(videoId, title) {
+  closejwplayer();
+  openPlayer(videoId, title);
+  // recentlyWatched aur highlight kaam iframe ke andar ho raha hai ab
+}
+
 function closePlayer() {
   document.getElementById('playerBox').style.display = 'none';
-  if (ytFixedPlayer && ytFixedPlayer.stopVideo) ytFixedPlayer.stopVideo();
+  if (ytFixedPlayer && ytFixedPlayer.stopVideo) {
+    ytFixedPlayer.stopVideo();
+  }
   document.getElementById('channel-info').style.display = 'none';
   activePlayer = null;
 }
 
 function playPause() {
   if (ytFixedPlayer && ytFixedPlayer.getPlayerState) {
-    if (ytFixedPlayer.getPlayerState() === 1) ytFixedPlayer.pauseVideo();
-    else ytFixedPlayer.playVideo();
+    if (ytFixedPlayer.getPlayerState() === 1) {
+      ytFixedPlayer.pauseVideo();
+    } else {
+      ytFixedPlayer.playVideo();
+    }
   }
 }
 
@@ -243,50 +303,73 @@ function seek(e) {
 
 function seekForward() {
   if (ytFixedPlayer && ytFixedPlayer.getCurrentTime) {
-    ytFixedPlayer.seekTo(ytFixedPlayer.getCurrentTime() + SEEK_FORWARD_TIME, true);
+    const curr = ytFixedPlayer.getCurrentTime();
+    ytFixedPlayer.seekTo(curr + SEEK_FORWARD_TIME, true);
+    showSeekFeedback('+' + SEEK_FORWARD_TIME + 's');
   }
 }
 
 function seekBackward() {
   if (ytFixedPlayer && ytFixedPlayer.getCurrentTime) {
-    const t = Math.max(0, ytFixedPlayer.getCurrentTime() - SEEK_BACKWARD_TIME);
-    ytFixedPlayer.seekTo(t, true);
+    const curr = ytFixedPlayer.getCurrentTime();
+    const newTime = Math.max(0, curr - SEEK_BACKWARD_TIME);
+    ytFixedPlayer.seekTo(newTime, true);
+    showSeekFeedback('-' + SEEK_BACKWARD_TIME + 's');
   }
+}
+
+function showSeekFeedback(text) {
+  const fb = document.getElementById('seekFeedback');
+  fb.textContent = text;
+  fb.style.opacity = '1';
+  clearTimeout(fb._timeout);
+  fb._timeout = setTimeout(() => {
+    fb.style.opacity = '0';
+  }, 700);
 }
 
 function toggleFullscreen() {
   const el = document.getElementById('playerArea');
-  if (!document.fullscreenElement) el.requestFullscreen();
-  else document.exitFullscreen();
+  if (!document.fullscreenElement) {
+    el.requestFullscreen().then(() => {
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(e => console.log(e));
+      }
+    });
+  } else {
+    document.exitFullscreen();
+  }
 }
 
 setInterval(updateProgress, 500);
 
-// ==================== STREAM & YT LOADERS (From Iframe) ====================
+// ==================== JW PLAYER FUNCTIONS ====================
 function loadPlayer(streamUrl, channelName) {
   closePlayer();
-  document.getElementById('player-container').style.display = 'block';
+  const playerContainer = document.getElementById('player-container');
+  playerContainer.style.display = 'block';
   document.getElementById('channel-info').textContent = `Now Playing: ${channelName}`;
   document.getElementById('channel-info').style.display = 'block';
+  
   player.load([{ file: streamUrl }]);
   player.play();
+  isPlaying = true;
   activePlayer = 'jwplayer';
-}
-
-function loadYouTubeFixed(videoId, title) {
-  closejwplayer();
-  openPlayer(videoId, title);
 }
 
 function closejwplayer() {
   document.getElementById('player-container').style.display = 'none';
   player.stop();
-  if (activePlayer !== 'youtube-fixed') document.getElementById('channel-info').style.display = 'none';
-  if (activePlayer === 'jwplayer') activePlayer = null;
+  if (activePlayer !== 'youtube-fixed') {
+    document.getElementById('channel-info').style.display = 'none';
+  }
+  if (activePlayer === 'jwplayer') {
+    activePlayer = null;
+  }
 }
 
-// ==================== IFRAME LISTENERS (Clicks & Height) ====================
-// 1. Click Event Sunna (Jab iframe mein movie par click ho)
+// ==================== IFRAME LISTENERS (From m.html) ====================
+// 1. Movie Clicks Sunna
 window.addEventListener('message', function(event) {
     if (event.data.action === 'playStream') {
         loadPlayer(event.data.url, event.data.title);
@@ -295,12 +378,11 @@ window.addEventListener('message', function(event) {
     }
 });
 
-// 2. Iframe ki Height Auto Adjust karna
+// 2. Iframe Height Auto Adjust karna
 window.addEventListener('load', function() {
     var iframe = document.getElementById('movieFrame');
     if (iframe) {
         iframe.onload = function() {
-            // Har 1 second baad height check karega (Search/Filter ke liye)
             setInterval(function() {
                 try {
                     var height = iframe.contentWindow.document.body.scrollHeight;
@@ -311,8 +393,61 @@ window.addEventListener('load', function() {
     }
 });
 
-// Initialize player
+// ==================== INIT ====================
 document.getElementById('channel-info').style.display = 'none';
+
+player.on('ready', function() {
+  console.log('JWPlayer ready');
+});
+
+window.addEventListener('resize', function() {
+  if (activePlayer === 'jwplayer') {
+    player.resize('100%', '100%');
+  }
+});
+
+// Keyboard shortcuts for player
+document.addEventListener('keydown', function(e) {
+  if (activePlayer === 'youtube-fixed') {
+    switch(e.key) {
+      case ' ':
+      case 'k':
+        playPause();
+        e.preventDefault();
+        break;
+      case 'f':
+        toggleFullscreen();
+        e.preventDefault();
+        break;
+      case 'ArrowRight':
+        seekForward();
+        e.preventDefault();
+        break;
+      case 'ArrowLeft':
+        seekBackward();
+        e.preventDefault();
+        break;
+    }
+  } else if (activePlayer === 'jwplayer') {
+    switch(e.key) {
+      case ' ':
+      case 'k':
+        if (player.getState() === 'playing') player.pause();
+        else player.play();
+        e.preventDefault();
+        break;
+      case 'm':
+        player.setMute(!player.getMute());
+        e.preventDefault();
+        break;
+      case 'f':
+        if (player.getFullscreen()) player.setFullscreen(false);
+        else player.setFullscreen(true);
+        e.preventDefault();
+        break;
+    }
+  }
+});
 </script>
 </body>
 </html>
